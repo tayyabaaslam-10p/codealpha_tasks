@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VISUÆL — A Curated Visual Archive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0a0a0a;
+    --surface: #111111;
+    --border: #1e1e1e;
+    --text: #e8e2d9;
+    --muted: #666;
+    --accent: #c9a96e;
+    --accent2: #7eb8b0;
+    --white: #f5f0e8;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* GRAIN OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  /* HEADER */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10,10,10,0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 48px;
+    height: 72px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    letter-spacing: 0.15em;
+    color: var(--white);
+  }
+  .logo span { color: var(--accent); }
+
+  .header-meta {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .header-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  /* HERO STRIP */
+  .hero {
+    padding: 64px 48px 40px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .hero-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.5rem, 6vw, 5rem);
+    line-height: 1.05;
+    font-weight: 400;
+  }
+  .hero-title em {
+    display: block;
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .hero-desc {
+    max-width: 340px;
+    font-size: 0.875rem;
+    color: var(--muted);
+    line-height: 1.7;
+    text-align: right;
+  }
+
+  /* FILTER BAR */
+  .filter-bar {
+    padding: 28px 48px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .filter-bar::-webkit-scrollbar { display: none; }
+
+  .filter-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-right: 16px;
+    white-space: nowrap;
+  }
+
+  .filter-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 8px 20px;
+    border-radius: 2px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    white-space: nowrap;
+  }
+  .filter-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .filter-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+    font-weight: 500;
+  }
+
+  /* GALLERY GRID */
+  .gallery-wrap {
+    padding: 40px 48px 80px;
+  }
+
+  .gallery-grid {
+    columns: 4;
+    column-gap: 16px;
+  }
+
+  @media (max-width: 1200px) { .gallery-grid { columns: 3; } }
+  @media (max-width: 800px) { .gallery-grid { columns: 2; } .hero, .filter-bar, .gallery-wrap { padding-left: 24px; padding-right: 24px; } header { padding: 0 24px; } }
+  @media (max-width: 500px) { .gallery-grid { columns: 1; } }
+
+  .gallery-item {
+    break-inside: avoid;
+    margin-bottom: 16px;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    border-radius: 3px;
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+  .gallery-item.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .gallery-item.hidden {
+    display: none;
+  }
+
+  .gallery-item img {
+    width: 100%;
+    display: block;
+    transition: transform 0.6s cubic-bezier(0.25,0.46,0.45,0.94);
+    filter: brightness(0.92) saturate(0.9);
+  }
+  .gallery-item:hover img {
+    transform: scale(1.04);
+    filter: brightness(1) saturate(1.1);
+  }
+
+  .item-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, transparent 50%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 20px;
+  }
+  .gallery-item:hover .item-overlay { opacity: 1; }
+
+  .item-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    margin-bottom: 6px;
+  }
+  .item-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    color: var(--white);
+    margin-bottom: 4px;
+  }
+  .item-cat {
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* LIGHTBOX */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: none;
+    background: rgba(5,5,5,0.97);
+  }
+  .lightbox.open { display: flex; flex-direction: column; }
+
+  .lb-header {
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .lb-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+  }
+
+  .lb-counter {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent);
+    letter-spacing: 0.05em;
+  }
+
+  .lb-close {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    width: 40px;
+    height: 40px;
+    border-radius: 2px;
+    font-size: 1.2rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  .lb-close:hover { border-color: var(--accent); color: var(--accent); }
+
+  .lb-body {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  .lb-nav-btn {
+    flex-shrink: 0;
+    width: 64px;
+    height: 100%;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 1.5rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .lb-nav-btn:hover { color: var(--accent); background: rgba(201,169,110,0.05); }
+
+  .lb-img-wrap {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 0;
+  }
+
+  .lb-img-wrap img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 3px;
+    box-shadow: 0 40px 120px rgba(0,0,0,0.8);
+    transition: opacity 0.25s ease;
+  }
+
+  .lb-footer {
+    padding: 20px 32px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .lb-info-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    color: var(--white);
+  }
+  .lb-info-sub {
+    font-size: 0.75rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  .lb-dots {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 300px;
+  }
+
+  .lb-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--border);
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+  }
+  .lb-dot.active { background: var(--accent); transform: scale(1.4); }
+  .lb-dot:hover { background: var(--accent2); }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 32px 48px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  footer span {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">VIS<span>U</span>ÆL</div>
+  <div class="header-meta">A Curated Visual Archive</div>
+  <div class="header-count" id="headerCount">36 Works</div>
+</header>
+
+<section class="hero">
+  <div class="hero-title">
+    The World<br>Through<br><em>A Lens.</em>
+  </div>
+  <p class="hero-desc">A handpicked collection of flora, architecture, nature, and fine art. Every frame a story, every image a window into a different world.</p>
+</section>
+
+<div class="filter-bar">
+  <span class="filter-label">Filter —</span>
+  <button class="filter-btn active" data-cat="all">All Works</button>
+  <button class="filter-btn" data-cat="flora">Flora & Botany</button>
+  <button class="filter-btn" data-cat="architecture">Architecture</button>
+  <button class="filter-btn" data-cat="nature">Nature & Landscape</button>
+  <button class="filter-btn" data-cat="art">Fine Art</button>
+  <button class="filter-btn" data-cat="aerial">Aerial & Cosmic</button>
+</div>
+
+<main class="gallery-wrap">
+  <div class="gallery-grid" id="gallery"></div>
+</main>
+
+<footer>
+  <span>VISUÆL Archive © 2025</span>
+  <span>36 Curated Works</span>
+  <span>Use ← → Keys to Navigate</span>
+</footer>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lightbox">
+  <div class="lb-header">
+    <div class="lb-logo">VISUÆL</div>
+    <div class="lb-counter" id="lbCounter">01 / 36</div>
+    <button class="lb-close" id="lbClose">✕</button>
+  </div>
+  <div class="lb-body">
+    <button class="lb-nav-btn" id="lbPrev">&#8592;</button>
+    <div class="lb-img-wrap">
+      <img id="lbImg" src="" alt="">
+    </div>
+    <button class="lb-nav-btn" id="lbNext">&#8594;</button>
+  </div>
+  <div class="lb-footer">
+    <div>
+      <div class="lb-info-title" id="lbTitle"></div>
+      <div class="lb-info-sub" id="lbSub"></div>
+    </div>
+    <div class="lb-dots" id="lbDots"></div>
+  </div>
+</div>
+
+<script>
+const photos = [
+  // FLORA & BOTANY
+  { id:1,  title:"Cherry Blossoms at Dawn",   cat:"flora",        loc:"Kyoto, Japan",           src:"https://images.unsplash.com/photo-1522383225653-ed111181a951?w=800&q=85" },
+  { id:2,  title:"Wild Lavender Fields",       cat:"flora",        loc:"Provence, France",       src:"https://images.unsplash.com/photo-1499002238440-d264edd596ec?w=800&q=85" },
+  { id:3,  title:"Sunflower at Golden Hour",   cat:"flora",        loc:"Tuscany, Italy",         src:"https://images.unsplash.com/photo-1597848212624-a19eb35e2651?w=800&q=85" },
+  { id:4,  title:"Magnolia in Bloom",          cat:"flora",        loc:"Southern England",       src:"https://images.unsplash.com/photo-1490750967868-88df5691cc8a?w=800&q=85" },
+  { id:5,  title:"Pink Peony Closeup",         cat:"flora",        loc:"Netherlands",            src:"https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=800&q=85" },
+  { id:6,  title:"Tropical Orchid",            cat:"flora",        loc:"Singapore Botanic Garden",src:"https://images.unsplash.com/photo-1444930694458-01babf71abae?w=800&q=85" },
+  { id:7,  title:"Autumn Maple Canopy",        cat:"flora",        loc:"Nikkō, Japan",           src:"https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&q=85" },
+
+  // ARCHITECTURE — pure buildings, no people
+  { id:8,  title:"Eiffel Tower at Dusk",       cat:"architecture", loc:"Paris, France",          src:"https://images.unsplash.com/photo-1431274172761-fcdab704a114?w=800&q=85" },
+  { id:9,  title:"Sheikh Zayed Grand Mosque",  cat:"architecture", loc:"Abu Dhabi, UAE",         src:"https://images.unsplash.com/photo-1584551246679-0daf3d275d0f?w=800&q=85" },
+  { id:10, title:"Hagia Sophia at Night",      cat:"architecture", loc:"Istanbul, Turkey",       src:"https://images.unsplash.com/photo-1524231757912-21f4fe3a7200?w=800&q=85" },
+  { id:11, title:"Burj Khalifa Vertical",      cat:"architecture", loc:"Dubai, UAE",             src:"https://images.unsplash.com/photo-1512453979798-5ea266f8880c?w=800&q=85" },
+  { id:12, title:"Colosseum at Sunrise",       cat:"architecture", loc:"Rome, Italy",            src:"https://images.unsplash.com/photo-1552832230-c0197dd311b5?w=800&q=85" },
+  { id:13, title:"Louvre Glass Pyramid",       cat:"architecture", loc:"Paris, France",          src:"https://images.unsplash.com/photo-1499856871958-5b9627545d1a?w=800&q=85" },
+  { id:14, title:"Spiral Staircase Interior",  cat:"architecture", loc:"Vatican Museum, Rome",   src:"https://images.unsplash.com/photo-1611996575749-79a3a250f948?w=800&q=85" },
+  { id:15, title:"Glass Skyscraper Facade",    cat:"architecture", loc:"Chicago, USA",           src:"https://images.unsplash.com/photo-1486325212027-8081e485255e?w=800&q=85" },
+
+  // NATURE & LANDSCAPE
+  { id:16, title:"Northern Lights Aurora",     cat:"nature",       loc:"Tromsø, Norway",         src:"https://images.unsplash.com/photo-1531366936337-7c912a4589a7?w=800&q=85" },
+  { id:17, title:"Misty Forest Path",          cat:"nature",       loc:"Black Forest, Germany",  src:"https://images.unsplash.com/photo-1448375240586-882707db888b?w=800&q=85" },
+  { id:18, title:"Desert Dunes at Sunset",     cat:"nature",       loc:"Sahara, Morocco",        src:"https://images.unsplash.com/photo-1509316785289-025f5b846b35?w=800&q=85" },
+  { id:19, title:"Mirror Lake Reflection",     cat:"nature",       loc:"Banff, Canada",          src:"https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=800&q=85" },
+  { id:20, title:"Snow-Capped Peaks",          cat:"nature",       loc:"Swiss Alps",             src:"https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=800&q=85" },
+  { id:21, title:"Tropical Waterfall",         cat:"nature",       loc:"Costa Rica",             src:"https://images.unsplash.com/photo-1586348943529-beaae6c28db9?w=800&q=85" },
+  { id:22, title:"Ocean Waves at Storm",       cat:"nature",       loc:"Cape Town, South Africa",src:"https://images.unsplash.com/photo-1505118380757-91f5f5632de0?w=800&q=85" },
+  { id:23, title:"Volcanic Lava Flow",         cat:"nature",       loc:"Hawaii, USA",            src:"https://images.unsplash.com/photo-1537519646099-335112f03225?w=800&q=85" },
+
+  // FINE ART
+  { id:24, title:"Abstract in Crimson",        cat:"art",          loc:"Studio Work",            src:"https://images.unsplash.com/photo-1541367777708-7905fe3296c0?w=800&q=85" },
+  { id:25, title:"Neon Light Geometry",        cat:"art",          loc:"Digital Installation",   src:"https://images.unsplash.com/photo-1567359781514-3b964e2b04d6?w=800&q=85" },
+  { id:26, title:"Ink Wash Composition",       cat:"art",          loc:"Exhibition Series",      src:"https://images.unsplash.com/photo-1578926288207-32356338bdbb?w=800&q=85" },
+  { id:27, title:"Fractured Prism Light",      cat:"art",          loc:"Light Installation",     src:"https://images.unsplash.com/photo-1549490349-8643362247b5?w=800&q=85" },
+  { id:28, title:"Colour Field No. 9",         cat:"art",          loc:"Contemporary Series",    src:"https://images.unsplash.com/photo-1483266538779-9f7d1f0b2ff0?w=800&q=85" },
+  { id:29, title:"Texture & Grain Study",      cat:"art",          loc:"Material Abstracts",     src:"https://images.unsplash.com/photo-1605106702734-205df224ecce?w=800&q=85" },
+
+  // AERIAL & COSMIC
+  { id:30, title:"City Grid at Midnight",      cat:"aerial",       loc:"New York, USA",          src:"https://images.unsplash.com/photo-1534430480872-3498386e7856?w=800&q=85" },
+  { id:31, title:"Milky Way Arc",              cat:"aerial",       loc:"Atacama Desert, Chile",  src:"https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=800&q=85" },
+  { id:32, title:"Rice Terraces from Above",   cat:"aerial",       loc:"Bali, Indonesia",        src:"https://images.unsplash.com/photo-1537996194471-e657df975ab4?w=800&q=85" },
+  { id:33, title:"Storm Cells Over Ocean",     cat:"aerial",       loc:"Atlantic Ocean",         src:"https://images.unsplash.com/photo-1504608524841-42584120d693?w=800&q=85" },
+  { id:34, title:"Frozen River Delta",         cat:"aerial",       loc:"Iceland",                src:"https://images.unsplash.com/photo-1520483601560-389dff434fdf?w=800&q=85" },
+  { id:35, title:"Lunar Surface",              cat:"aerial",       loc:"The Moon",               src:"https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=800&q=85" },
+  { id:36, title:"Nebula Deep Field",          cat:"aerial",       loc:"Deep Space",             src:"https://images.unsplash.com/photo-1462331940025-496dfbfc7564?w=800&q=85" },
+];
+
+let currentIdx = 0;
+let filteredPhotos = [...photos];
+
+function buildGallery(list) {
+  const grid = document.getElementById('gallery');
+  grid.innerHTML = '';
+  list.forEach((p, i) => {
+    const item = document.createElement('div');
+    item.className = 'gallery-item';
+    item.dataset.id = p.id;
+    item.innerHTML = `
+      <img src="${p.src}" alt="${p.title}" loading="lazy">
+      <div class="item-overlay">
+        <div class="item-num">#${String(p.id).padStart(3,'0')}</div>
+        <div class="item-title">${p.title}</div>
+        <div class="item-cat">${p.cat} — ${p.loc}</div>
+      </div>
+    `;
+    item.addEventListener('click', () => openLightbox(filteredPhotos.indexOf(p)));
+    grid.appendChild(item);
+    setTimeout(() => item.classList.add('visible'), 60 + i * 35);
+  });
+  document.getElementById('headerCount').textContent = `${list.length} Works`;
+}
+
+function openLightbox(idx) {
+  currentIdx = idx;
+  document.getElementById('lightbox').classList.add('open');
+  updateLightbox();
+  buildDots();
+}
+
+function closeLightbox() {
+  document.getElementById('lightbox').classList.remove('open');
+}
+
+function updateLightbox() {
+  const p = filteredPhotos[currentIdx];
+  const img = document.getElementById('lbImg');
+  img.style.opacity = 0;
+  setTimeout(() => {
+    img.src = p.src.replace('w=800','w=1200');
+    img.onload = () => { img.style.opacity = 1; };
+    img.style.opacity = 1;
+  }, 150);
+  document.getElementById('lbTitle').textContent = p.title;
+  document.getElementById('lbSub').textContent = `${p.cat.toUpperCase()} — ${p.loc}`;
+  document.getElementById('lbCounter').textContent = `${String(currentIdx+1).padStart(2,'0')} / ${String(filteredPhotos.length).padStart(2,'0')}`;
+  document.querySelectorAll('.lb-dot').forEach((d,i) => d.classList.toggle('active', i === currentIdx));
+}
+
+function buildDots() {
+  const wrap = document.getElementById('lbDots');
+  wrap.innerHTML = '';
+  filteredPhotos.forEach((_, i) => {
+    const d = document.createElement('button');
+    d.className = 'lb-dot' + (i === currentIdx ? ' active' : '');
+    d.addEventListener('click', () => { currentIdx = i; updateLightbox(); });
+    wrap.appendChild(d);
+  });
+}
+
+// FILTERS
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const cat = btn.dataset.cat;
+    filteredPhotos = cat === 'all' ? [...photos] : photos.filter(p => p.cat === cat);
+    buildGallery(filteredPhotos);
+  });
+});
+
+document.getElementById('lbClose').addEventListener('click', closeLightbox);
+document.getElementById('lbPrev').addEventListener('click', () => { currentIdx = (currentIdx - 1 + filteredPhotos.length) % filteredPhotos.length; updateLightbox(); });
+document.getElementById('lbNext').addEventListener('click', () => { currentIdx = (currentIdx + 1) % filteredPhotos.length; updateLightbox(); });
+
+document.getElementById('lightbox').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeLightbox();
+});
+
+document.addEventListener('keydown', e => {
+  if (!document.getElementById('lightbox').classList.contains('open')) return;
+  if (e.key === 'ArrowLeft') { currentIdx = (currentIdx - 1 + filteredPhotos.length) % filteredPhotos.length; updateLightbox(); }
+  if (e.key === 'ArrowRight') { currentIdx = (currentIdx + 1) % filteredPhotos.length; updateLightbox(); }
+  if (e.key === 'Escape') closeLightbox();
+});
+
+// Touch swipe
+let touchStartX = 0;
+document.getElementById('lightbox').addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; });
+document.getElementById('lightbox').addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  if (Math.abs(dx) > 50) { currentIdx = dx < 0 ? (currentIdx+1)%filteredPhotos.length : (currentIdx-1+filteredPhotos.length)%filteredPhotos.length; updateLightbox(); }
+});
+
+buildGallery(photos);
+</script>
+</body>
+</html>
